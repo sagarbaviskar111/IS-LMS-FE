@@ -18,7 +18,7 @@ function Group({
   onOpenChat: (person: ClassPerson) => void;
 }) {
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("name");
+  const [sort, setSort] = useState("recent");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
 
@@ -32,6 +32,8 @@ function Group({
         const d = (unreadBySender[b._id] || 0) - (unreadBySender[a._id] || 0);
         if (d) return d;
       }
+      // "recent" keeps the server's order: latest joined first.
+      if (sort === "recent") return 0;
       return sort === "name_desc" ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name);
     });
     return list;
@@ -70,6 +72,7 @@ function Group({
                 setPage(1);
               },
               options: [
+                { value: "recent", label: "Newest first" },
                 { value: "name", label: "Name A–Z" },
                 { value: "name_desc", label: "Name Z–A" },
                 { value: "unread", label: "Unread first" },
@@ -77,7 +80,7 @@ function Group({
             }}
             onClear={() => {
               setSearch("");
-              setSort("name");
+              setSort("recent");
               setPage(1);
             }}
             total={filtered.length}

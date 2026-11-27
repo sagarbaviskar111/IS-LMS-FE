@@ -55,18 +55,24 @@ export default function AdminPlacements() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [jobsRes, batchesRes] = await Promise.all([
-        api.listJobs({ page, limit, q: debouncedSearch, status: statusFilter === "all" ? "" : statusFilter, sort }),
-        api.listBatches({ limit: 200 }),
-      ]);
+      const jobsRes = await api.listJobs({ page, limit, q: debouncedSearch, status: statusFilter === "all" ? "" : statusFilter, sort });
       setJobs(jobsRes.jobs);
       setTotalPages(jobsRes.totalPages);
       setTotal(jobsRes.total);
-      setBatches(batchesRes.batches);
+    } catch (err) {
+      setRowError(err instanceof ApiError ? err.message : "Could not load jobs. Check your connection and reload.");
     } finally {
       setLoading(false);
     }
   }, [page, limit, debouncedSearch, statusFilter, sort]);
+
+  // Only needed for "One batch"; the page works without it.
+  useEffect(() => {
+    api
+      .listBatches({ limit: 200 })
+      .then((res) => setBatches(res.batches))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     load();
@@ -146,10 +152,15 @@ export default function AdminPlacements() {
 
   const viewInterests = async (job: Job) => {
     setInterestsFor(job);
+    setInterests([]);
+    setRowError("");
     setInterestsLoading(true);
     try {
       const res = await api.listJobInterests(job._id);
       setInterests(res.interests);
+    } catch (err) {
+      setInterestsFor(null);
+      setRowError(err instanceof ApiError ? err.message : "Could not load the interested students");
     } finally {
       setInterestsLoading(false);
     }
@@ -473,7 +484,7 @@ export default function AdminPlacements() {
         </section>
       </div>
 
-      {(interestsFor || interestsLoading) && (
+      {interestsFor && (
         <Modal onClose={() => setInterestsFor(null)}>
           <div className={dashboardStyles.modalHead}>
             <div>

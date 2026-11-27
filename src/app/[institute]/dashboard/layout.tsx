@@ -12,6 +12,8 @@ import BrandStyle from "@/components/BrandStyle";
 import TableCards from "./TableCards";
 import BillingBanner from "./BillingBanner";
 import ProfileEditModal from "./ProfileEditModal";
+import PushPrompt from "./PushPrompt";
+import { onPushMessage } from "@/lib/push";
 import styles from "./dashboard.module.css";
 
 interface NavItem {
@@ -197,6 +199,22 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const [pendingCount, setPendingCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
+  // Changes when the unread badges should be fetched again.
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible") setTick((t) => t + 1);
+    };
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    const stop = onPushMessage(() => setTick((t) => t + 1));
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      stop();
+    };
+  }, []);
 
   // Modals render in a portal on <body>, outside this shell — scope the brand
   // palette to <body> too so they pick up the institute colours.
@@ -256,7 +274,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       .unreadNotificationCount()
       .then((res) => setUnreadCount(res.count))
       .catch(() => {});
-  }, [user, pathname]);
+  }, [user, pathname, tick]);
 
   useEffect(() => {
     if (user?.role !== "student" && user?.role !== "teacher") return;
@@ -264,7 +282,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       .chatUnreadSummary()
       .then((res) => setChatUnreadCount(res.total))
       .catch(() => {});
-  }, [user, pathname]);
+  }, [user, pathname, tick]);
 
   if (loading || !user) {
     return <div className={styles.loading}>Loading...</div>;
@@ -432,6 +450,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
           <main className={styles.main}>
             <BillingBanner base={base} role={user.role} />
+            <PushPrompt userId={user._id} />
             {canOpenPage(user, pathname) ? (
               children
             ) : (

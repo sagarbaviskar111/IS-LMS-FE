@@ -83,7 +83,7 @@ export default function Sessions() {
   const [q, setQ] = useState("");
   const [when, setWhen] = useState("all");
   const [marked, setMarked] = useState("all");
-  const [sortBy, setSortBy] = useState("date_asc");
+  const [sortBy, setSortBy] = useState("recent");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   useEffect(() => setPage(1), [q, when, marked, sortBy, limit, activeBatchId]);
@@ -100,6 +100,11 @@ export default function Sessions() {
       return !needle || `${s.topic} ${s.notes || ""}`.toLowerCase().includes(needle);
     })
     .sort((a, b) => {
+      // Recently added first; sessions created together run in date order.
+      if (sortBy === "recent") {
+        const added = b.createdAt.slice(0, 19).localeCompare(a.createdAt.slice(0, 19));
+        if (added) return added;
+      }
       if (sortBy === "topic") return a.topic.localeCompare(b.topic);
       const c = a.date.slice(0, 10).localeCompare(b.date.slice(0, 10)) || a.startTime.localeCompare(b.startTime);
       return sortBy === "date_desc" ? -c : c;
@@ -540,8 +545,8 @@ export default function Sessions() {
               { key: "when", label: "When", value: when, onChange: setWhen, options: [{ value: "all", label: "All dates" }, { value: "upcoming", label: "Today and upcoming" }, { value: "past", label: "Past" }] },
               { key: "marked", label: "Attendance", value: marked, onChange: setMarked, options: [{ value: "all", label: "All" }, { value: "unmarked", label: "Not marked" }, { value: "marked", label: "Marked" }] },
             ]}
-            sort={{ key: "sort", label: "Sort by", value: sortBy, onChange: setSortBy, options: [{ value: "date_asc", label: "Date (earliest first)" }, { value: "date_desc", label: "Date (latest first)" }, { value: "topic", label: "Topic (A-Z)" }] }}
-            onClear={() => { setQ(""); setWhen("all"); setMarked("all"); setSortBy("date_asc"); }}
+            sort={{ key: "sort", label: "Sort by", value: sortBy, onChange: setSortBy, options: [{ value: "recent", label: "Recently added" }, { value: "date_asc", label: "Date (earliest first)" }, { value: "date_desc", label: "Date (latest first)" }, { value: "topic", label: "Topic (A-Z)" }] }}
+            onClear={() => { setQ(""); setWhen("all"); setMarked("all"); setSortBy("recent"); }}
           />
 
           {loading && <p className={adminStyles.empty} role="status">Loading sessions…</p>}

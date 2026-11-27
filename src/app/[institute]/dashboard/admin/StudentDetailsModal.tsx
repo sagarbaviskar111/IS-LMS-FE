@@ -6,6 +6,7 @@ import { api, ApiError, CourseRegistrationRow, EnrollmentSummary, User } from "@
 import styles from "./admin.module.css";
 import Modal from "../Modal";
 import { ProofGallery } from "./AdminCourses";
+import StudentAddedDocuments from "./StudentAddedDocuments";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const when = (iso: string | null) =>
@@ -212,6 +213,8 @@ export default function StudentDetailsModal({ student, onClose, onChanged }: { s
           {showDocs && <ProofGallery reg={registration} />}
         </>
       )}
+
+      {!loading && <StudentAddedDocuments studentId={student._id} />}
 
       <div className={styles.modalFooter}>
         <button

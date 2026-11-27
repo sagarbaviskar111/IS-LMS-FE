@@ -1,0 +1,29 @@
+{
+  "title": "Sample Test - General Knowledge",
+  "description": "Replace these questions with your own.",
+  "questions": [
+    {
+      "question": "What is the capital of Maharashtra?",
+      "options": ["Pune", "Mumbai", "Nagpur", "Nashik"],
+      "answer": "Mumbai",
+      "marks": 1
+    },
+    {
+      "question": "What is 12 x 8?",
+      "options": ["86", "96", "108", "88"],
+      "answer": "B",
+      "marks": 2
+    },
+    {
+      "question": "The Earth revolves around the Sun.",
+      "options": ["True", "False"],
+      "answer": 1,
+      "marks": 1
+    },
+    {
+      "question": "निम्नलिखित में से कौन सा एक फल है?",
+      "options": ["आलू", "आम", "प्याज"],
+      "answer": "आम"
+    }
+  ]
+}

@@ -399,9 +399,39 @@ export interface Tool {
   _id: string;
   name: string;
   url: string;
-  admin: string;
+  logoUrl: string | null;
+  // Only sent to the admin.
+  audience?: "all" | "batches";
+  batches?: { _id: string; name: string }[];
   createdAt: string;
-  updatedAt: string;
+}
+
+export interface ToolPayload {
+  name: string;
+  url: string;
+  audience: "all" | "batches";
+  batches: string[];
+  logo?: File | null;
+  removeLogo?: boolean;
+}
+
+const toolForm = (p: ToolPayload) => {
+  const fd = new FormData();
+  fd.append("name", p.name);
+  fd.append("url", p.url);
+  fd.append("audience", p.audience);
+  fd.append("batches", JSON.stringify(p.batches));
+  if (p.logo) fd.append("logo", p.logo);
+  if (p.removeLogo) fd.append("removeLogo", "true");
+  return fd;
+};
+
+// A multipart request: the browser sets the Content-Type (with its boundary).
+async function sendForm<T>(path: string, method: "POST" | "PATCH", body: FormData, fallback: string): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, { method, credentials: "include", body });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data.message || fallback, res.status, data);
+  return data as T;
 }
 
 export interface Payment {
@@ -500,6 +530,21 @@ export interface Receipt {
 
 export type RegistrationDocKind = "id1" | "id2" | "selfie" | "signature";
 
+export interface RegistrationDocument {
+  kind: RegistrationDocKind;
+  label: string;
+  mimetype: string;
+  source?: "registration" | "student";
+  uploadedAt?: string | null;
+}
+
+export interface MyDocuments {
+  registration: MyRegistration | null;
+  documents: RegistrationDocument[];
+  pending: { kind: RegistrationDocKind; label: string; needsType: boolean }[];
+  idTypes: string[];
+}
+
 export interface MyRegistration {
   name: string;
   email: string;
@@ -511,7 +556,6 @@ export interface MyRegistration {
   planTotal: number;
   amountPaid: number;
   registeredAt: string;
-  documents: { kind: RegistrationDocKind; label: string; mimetype: string }[];
 }
 
 export interface StudentPaymentSummary {
@@ -938,6 +982,8 @@ export interface Notification {
   senderRole: Role;
   title: string;
   message: string;
+  // Dashboard page it is about, relative to your own dashboard.
+  link?: string;
   read: boolean;
   readAt?: string | null;
   createdAt: string;
@@ -1437,6 +1483,8 @@ export interface CertField {
   maxWidth: number;
   color: string;
   align: "left" | "center" | "right";
+  // What y means: the middle of the text, or the printed line it sits on.
+  valign?: "middle" | "baseline";
   font: "helvetica" | "times" | "courier" | "unicode";
   bold: boolean;
   italic: boolean;
@@ -1501,6 +1549,15 @@ export interface CertBatch {
   total: number;
   withEmail: number;
   emailed: number;
+}
+
+export interface CertEmailSummary {
+  total: number;
+  pending: number;
+  sent: number;
+  noEmail: number;
+  revoked: number;
+  max: number;
 }
 
 export interface CertEmailJob {
@@ -1849,16 +1906,10 @@ export const api = {
     const qs = params.toString();
     return request<PageMeta & { tools: Tool[] }>(`/api/tools${qs ? `?${qs}` : ""}`);
   },
-  createTool: (payload: { name: string; url: string }) =>
-    request<{ tool: Tool }>("/api/tools", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  updateTool: (id: string, payload: { name?: string; url?: string }) =>
-    request<{ tool: Tool }>(`/api/tools/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    }),
+  createTool: (payload: ToolPayload) =>
+    sendForm<{ tool: Tool }>("/api/tools", "POST", toolForm(payload), "Could not add the tool"),
+  updateTool: (id: string, payload: ToolPayload) =>
+    sendForm<{ tool: Tool }>(`/api/tools/${id}`, "PATCH", toolForm(payload), "Could not save changes"),
   deleteTool: (id: string) => request<{ message: string }>(`/api/tools/${id}`, { method: "DELETE" }),
   teacherTools: (opts?: { page?: number; limit?: number; q?: string; sort?: string }) => {
     const params = new URLSearchParams();
@@ -2088,6 +2139,13 @@ export const api = {
     if (opts?.limit) params.set("limit", String(opts.limit));
     return request<PageMeta & { exams: ExamSummary[] }>(`/api/teacher/exams?${params.toString()}`);
   },
+  importExam: (batch: string, exam: unknown) =>
+    request<{ exam: ExamSummary }>("/api/teacher/exams/import", { method: "POST", body: JSON.stringify({ batch, exam }) }),
+  importQuestions: (examId: string, exam: unknown, replace: boolean) =>
+    request<{ exam: ExamDetail; imported: number }>(`/api/teacher/exams/${examId}/questions/import`, {
+      method: "POST",
+      body: JSON.stringify({ exam, replace }),
+    }),
   createExam: (payload: { batch: string; title: string; description?: string }) =>
     request<{ exam: ExamSummary }>("/api/teacher/exams", {
       method: "POST",
@@ -2417,6 +2475,11 @@ export const api = {
     );
   },
   unreadNotificationCount: () => request<{ count: number }>("/api/notifications/unread-count"),
+  pushKey: () => request<{ publicKey: string }>("/api/notifications/push/key"),
+  pushSubscribe: (subscription: PushSubscriptionJSON) =>
+    request<{ message: string }>("/api/notifications/push/subscribe", { method: "POST", body: JSON.stringify({ subscription }) }),
+  pushUnsubscribe: (endpoint: string) =>
+    request<{ message: string }>("/api/notifications/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint }) }),
   markNotificationRead: (id: string) =>
     request<{ notification: Notification }>(`/api/notifications/${id}/read`, { method: "PATCH" }),
   markAllNotificationsRead: () =>
@@ -2474,7 +2537,21 @@ export const api = {
   studentReceipt: (paymentId: string) => request<{ receipt: Receipt }>(`/api/student/payments/${paymentId}/receipt`),
   adminReceipt: (paymentId: string) => request<{ receipt: Receipt }>(`/api/payments/receipts/${paymentId}`),
   // Student: their own registration details and uploaded documents (view only).
-  myRegistration: () => request<{ registration: MyRegistration | null }>("/api/student/registration"),
+  myRegistration: () => request<MyDocuments>("/api/student/registration"),
+  uploadMyDocument: (kind: RegistrationDocKind, file: File, docType?: string) => {
+    const fd = new FormData();
+    if (docType) {
+      fd.append("docType", docType);
+      fd.append("idProof", file);
+    } else {
+      fd.append("image", file);
+    }
+    return sendForm<Pick<MyDocuments, "documents" | "pending">>(`/api/student/documents/${kind}`, "POST", fd, "Could not upload the document");
+  },
+  studentAddedDocuments: (studentId: string) =>
+    request<{ documents: RegistrationDocument[] }>(`/api/enrollments/student/${studentId}/documents`),
+  studentAddedDocumentFile: (studentId: string, kind: RegistrationDocKind) =>
+    fetchBlob(`/api/enrollments/student/${studentId}/documents/${kind}/file`),
   myRegistrationFile: async (kind: RegistrationDocKind) => {
     const res = await fetch(`${API_URL}/api/student/registration/file/${kind}`, { credentials: "include" });
     if (!res.ok) throw new ApiError("Could not load the file", res.status);
@@ -2682,6 +2759,16 @@ export const api = {
   emailCertificates: (payload: { ids?: string[]; batchId?: string; resend?: boolean }) =>
     request<{ jobId: string; total: number }>("/api/certificates/email", { method: "POST", body: JSON.stringify(payload) }),
   certEmailJob: (id: string) => request<{ job: CertEmailJob }>(`/api/certificates/email-jobs/${id}`),
+  certEmailSummary: (payload: { ids?: string[]; batchId?: string }) =>
+    request<CertEmailSummary>("/api/certificates/email/summary", { method: "POST", body: JSON.stringify(payload) }),
+  certificateIds: (q: { template?: string; batch?: string; status?: string; q?: string } = {}) => {
+    const params = new URLSearchParams();
+    if (q.template) params.set("template", q.template);
+    if (q.batch) params.set("batch", q.batch);
+    if (q.status) params.set("status", q.status);
+    if (q.q?.trim()) params.set("q", q.q.trim());
+    return request<{ ids: string[]; total: number; max: number }>(`/api/certificates/ids?${params.toString()}`);
+  },
   emailCertificate: (id: string) =>
     request<{ certificate: Certificate }>(`/api/certificates/${id}/email`, { method: "POST" }),
   setCertificatesQr: (ids: string[], enabled: boolean) =>

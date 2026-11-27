@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { api, User, Institute } from "@/lib/api";
+import { disablePush } from "@/lib/push";
 
 interface AuthContextValue {
   user: User | null;
@@ -54,6 +55,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    // Stop pop-ups on this browser first (needs the session); never hold logout up for it.
+    await Promise.race([disablePush(), new Promise((resolve) => setTimeout(resolve, 3000))]).catch(() => {});
     await api.logout();
     setUser(null);
     setInstitute(null);

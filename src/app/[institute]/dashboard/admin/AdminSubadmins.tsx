@@ -148,7 +148,7 @@ export default function AdminSubadmins() {
 
   const [q, setQ] = useState("");
   const [statusF, setStatusF] = useState("all");
-  const [sortBy, setSortBy] = useState("name");
+  const [sortBy, setSortBy] = useState("newest");
   const shown = people
     .filter((p) => {
       const t = q.trim().toLowerCase();
@@ -157,10 +157,13 @@ export default function AdminSubadmins() {
       if (statusF === "blocked") return !p.isActive;
       return true;
     })
+    // "newest" keeps the server's order: latest added first.
     .sort((a, b) =>
       sortBy === "access"
         ? Object.keys(b.permissions).length - Object.keys(a.permissions).length
-        : a.name.localeCompare(b.name)
+        : sortBy === "name"
+          ? a.name.localeCompare(b.name)
+          : 0
     );
 
   const openNew = () => {
@@ -285,6 +288,7 @@ export default function AdminSubadmins() {
               value: sortBy,
               onChange: setSortBy,
               options: [
+                { value: "newest", label: "Newest first" },
                 { value: "name", label: "Name (A-Z)" },
                 { value: "access", label: "Most access" },
               ],
@@ -292,7 +296,7 @@ export default function AdminSubadmins() {
             onClear={() => {
               setQ("");
               setStatusF("all");
-              setSortBy("name");
+              setSortBy("newest");
             }}
             total={shown.length}
           />

@@ -287,7 +287,7 @@ export default function MaterialSection({ type }: { type: "document" | "video" }
           <div className={adminStyles.sectionHead}>
             <div>
               <h2 className={adminStyles.sectionTitle}>
-                {isVideo ? "Recordings" : "Documents"} shared with this batch
+                Your {isVideo ? "recordings" : "documents"} for this batch
               </h2>
               <p className={adminStyles.sectionSubtitle}>{total} file(s)</p>
             </div>

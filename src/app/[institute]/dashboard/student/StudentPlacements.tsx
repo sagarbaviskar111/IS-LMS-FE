@@ -29,6 +29,7 @@ export default function StudentPlacements() {
         setTotalPages(res.totalPages);
         setTotal(res.total);
       })
+      .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load the jobs"))
       .finally(() => setLoading(false));
   };
 

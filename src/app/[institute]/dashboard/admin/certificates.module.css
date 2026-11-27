@@ -30,3 +30,100 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Line alignment panel under the certificate: one column, unlike other form groups. */
+fieldset.alignPanel {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.alignAll {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.alignList {
+  display: grid;
+  gap: 8px;
+}
+
+.alignRow,
+.alignRowOn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.alignRowOn {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.alignName {
+  flex: 1 1 130px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.segments {
+  display: flex;
+  gap: 4px;
+}
+
+.segment,
+.segmentOn {
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.segmentOn {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.alignInputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.alignInputs label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.alignInputs input {
+  width: 78px;
+}
+
+.alignInputs select {
+  width: auto;
+}

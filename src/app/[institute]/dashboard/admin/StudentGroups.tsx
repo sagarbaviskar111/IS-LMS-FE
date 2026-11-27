@@ -85,7 +85,7 @@ export default function StudentGroups() {
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
   const q = useDebounced(search, 300);
-  const [sort, setSort] = useState("name_asc");
+  const [sort, setSort] = useState("newest");
 
   const [form, setForm] = useState({
     name: "",
@@ -253,10 +253,10 @@ export default function StudentGroups() {
               label: "Sort by",
               value: sort,
               options: [
-                { value: "name_asc", label: "Name A–Z" },
-                { value: "name_desc", label: "Name Z–A" },
                 { value: "newest", label: "Newest first" },
                 { value: "oldest", label: "Oldest first" },
+                { value: "name_asc", label: "Name A–Z" },
+                { value: "name_desc", label: "Name Z–A" },
               ],
               onChange: (v) => {
                 setSort(v);
@@ -265,7 +265,7 @@ export default function StudentGroups() {
             }}
             onClear={() => {
               setSearch("");
-              setSort("name_asc");
+              setSort("newest");
               setPage(1);
             }}
             total={total}

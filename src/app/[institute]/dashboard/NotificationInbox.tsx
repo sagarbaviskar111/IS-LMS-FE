@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import { api, Notification } from "@/lib/api";
+import { onPushMessage } from "@/lib/push";
+import { PushStatus } from "./PushPrompt";
 import adminStyles from "./admin/admin.module.css";
 import Pagination from "./Pagination";
 
@@ -19,6 +23,8 @@ export default function NotificationInbox({ refreshKey }: { refreshKey?: number 
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
+  const { user, institute } = useAuth();
+  const router = useRouter();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -36,6 +42,19 @@ export default function NotificationInbox({ refreshKey }: { refreshKey?: number 
   useEffect(() => {
     load();
   }, [load, refreshKey]);
+
+  useEffect(() => onPushMessage(load), [load]);
+
+  // The page a notification is about, when it has one other than this inbox.
+  const pageOf = (n: Notification) =>
+    n.link && n.link !== "notifications" && user && institute?.slug
+      ? `/${institute.slug}/dashboard/${user.role}/${n.link}`
+      : null;
+
+  const open = async (n: Notification, href: string) => {
+    if (!n.read) await api.markNotificationRead(n._id).catch(() => {});
+    router.push(href);
+  };
 
   const markRead = async (id: string) => {
     await api.markNotificationRead(id);
@@ -62,6 +81,8 @@ export default function NotificationInbox({ refreshKey }: { refreshKey?: number 
           </button>
         )}
       </div>
+
+      <PushStatus />
 
       {loading && notifications.length === 0 && <p className={adminStyles.empty}>Loading...</p>}
       {!loading && notifications.length === 0 && (
@@ -91,16 +112,18 @@ export default function NotificationInbox({ refreshKey }: { refreshKey?: number 
                 From {senderLabel(n)} · {new Date(n.createdAt).toLocaleString()}
               </p>
             </div>
-            {!n.read && (
-              <button
-                className={adminStyles.smallButton}
-                style={{ flexShrink: 0, height: "fit-content" }}
-                onClick={() => markRead(n._id)}
-                type="button"
-              >
-                Mark read
-              </button>
-            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, flexShrink: 0, height: "fit-content" }}>
+              {pageOf(n) && (
+                <button className={adminStyles.smallButton} onClick={() => open(n, pageOf(n)!)} type="button">
+                  View
+                </button>
+              )}
+              {!n.read && (
+                <button className={adminStyles.smallButton} onClick={() => markRead(n._id)} type="button">
+                  Mark read
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>

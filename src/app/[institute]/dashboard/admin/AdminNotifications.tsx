@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { api, ApiError, Role, User } from "@/lib/api";
+import { api, ApiError, Batch, Role, User } from "@/lib/api";
 import dashboardStyles from "../dashboard.module.css";
 import styles from "./admin.module.css";
 import NotificationInbox from "../NotificationInbox";
@@ -24,13 +24,29 @@ export default function AdminNotifications() {
   const [success, setSuccess] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [batches, setBatches] = useState<Batch[]>([]);
+  // "" = every batch.
+  const [batchId, setBatchId] = useState("");
+  const hasBatches = recipientRole === "student" || recipientRole === "teacher";
+
+  useEffect(() => {
+    api
+      .listBatches({ limit: 200 })
+      .then((res) => setBatches(res.batches))
+      .catch(() => {});
+  }, []);
 
   const loadPeople = useCallback(async () => {
-    const res = await api.listUsers({ role: recipientRole, status: "active", limit: 500 });
+    const res = await api.listUsers({
+      role: recipientRole,
+      status: "active",
+      limit: 500,
+      batch: hasBatches ? batchId || undefined : undefined,
+    });
     setPeople(res.users);
     setRecipientId("");
     setBroadcast(false);
-  }, [recipientRole]);
+  }, [recipientRole, hasBatches, batchId]);
 
   useEffect(() => {
     loadPeople();
@@ -52,6 +68,7 @@ export default function AdminNotifications() {
         recipientRole,
         broadcast,
         recipientId: broadcast ? undefined : recipientId,
+        batchId: broadcast && hasBatches ? batchId || undefined : undefined,
       });
       setSuccess(`Sent to ${res.count} ${res.count === 1 ? "person" : "people"}.`);
       setTitle("");
@@ -90,6 +107,21 @@ export default function AdminNotifications() {
           </div>
 
           <form className={styles.form} onSubmit={handleSubmit}>
+            {hasBatches && (
+              <label className={`${styles.label} ${styles.fullRow}`}>
+                Batch
+                <select className={styles.select} value={batchId} onChange={(e) => setBatchId(e.target.value)}>
+                  <option value="">All batches</option>
+                  {batches.map((b) => (
+                    <option key={b._id} value={b._id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+                <span className={styles.hint}>Pick a batch to send to that batch only.</span>
+              </label>
+            )}
+
             <label className={`${styles.label} ${styles.fullRow}`}>
               <span>Recipient<span className={styles.required}>*</span></span>
               <select
@@ -109,6 +141,7 @@ export default function AdminNotifications() {
                 <option value="">Select a person</option>
                 <option value="__all__">
                   All {RECIPIENT_ROLES.find((r) => r.value === recipientRole)?.label.toLowerCase()}
+                  {hasBatches && batchId ? " in this batch" : ""}
                 </option>
                 {people.map((p) => (
                   <option key={p._id} value={p._id}>

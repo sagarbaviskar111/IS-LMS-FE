@@ -192,7 +192,7 @@ export default function AssignmentsList() {
             placeholder="Search assignments by title"
             total={total}
             filters={[{ key: "when", label: "Due", value: filter, onChange: setFilter, options: [{ value: "", label: "All" }, { value: "upcoming", label: "Upcoming" }, { value: "past", label: "Past due" }] }]}
-            sort={{ key: "sort", label: "Sort by", value: sortBy, onChange: setSortBy, options: [{ value: "", label: "Due date (soonest)" }, { value: "due_desc", label: "Due date (latest)" }, { value: "newest", label: "Newest created" }, { value: "title", label: "Title (A-Z)" }] }}
+            sort={{ key: "sort", label: "Sort by", value: sortBy, onChange: setSortBy, options: [{ value: "", label: "Newest first" }, { value: "due_asc", label: "Due date (soonest)" }, { value: "due_desc", label: "Due date (latest)" }, { value: "title", label: "Title (A-Z)" }] }}
             onClear={() => { setQ(""); setFilter(""); setSortBy(""); }}
           />
           {loading && assignments.length === 0 && <p className={adminStyles.empty} role="status">Loading assignments…</p>}

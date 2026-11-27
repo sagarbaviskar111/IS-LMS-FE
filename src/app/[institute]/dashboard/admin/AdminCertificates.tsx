@@ -10,6 +10,8 @@ import Pagination from "../Pagination";
 import { useDebounced } from "./useDebounced";
 import CertificateIssueModal from "./CertificateIssueModal";
 import CertificateEmailProgress from "./CertificateEmailProgress";
+import CertificateAlignment from "./CertificateAlignment";
+import CertificateSendDialog from "./CertificateSendDialog";
 import { errMsg, pdfName, saveBlob } from "./certificateUtils";
 
 const DEFAULT_PAGE_SIZE = 15;
@@ -64,7 +66,33 @@ const titleCase = (t: string) => t.toLowerCase().replace(/(^|[\s.'-])(\p{L})/gu,
 const shownText = (t: string, transform: CertField["transform"]) =>
   transform === "upper" ? t.toUpperCase() : transform === "title" ? titleCase(t) : t;
 
+// Height of capital letters above the line, as the PDF measures it (per font size 1).
+const PDF_ASCENT: Record<CertField["font"], number> = { helvetica: 0.718, times: 0.683, courier: 0.629, unicode: 1.069 };
+const PDF_ASCENT_DEVANAGARI = 0.896;
+const LINE_HEIGHT = 1.1;
+
 let measureCtx: CanvasRenderingContext2D | null = null;
+
+// How far to move a preview line up from its Y point (in em) so that it sits
+// where the PDF will draw it.
+const previewShift = (text: string, f: CertField) => {
+  let ascent = 0.905;
+  let descent = 0.212;
+  measureCtx = measureCtx || (typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d"));
+  if (measureCtx) {
+    measureCtx.font = `${f.italic ? "italic " : ""}${f.bold ? "bold " : ""}100px ${CSS_FONT[f.font]}`;
+    const m = measureCtx.measureText(text);
+    if (m.fontBoundingBoxAscent) {
+      ascent = m.fontBoundingBoxAscent / 100;
+      descent = m.fontBoundingBoxDescent / 100;
+    }
+  }
+  const baselineInBox = (LINE_HEIGHT - (ascent + descent)) / 2 + ascent;
+  const pdfAscent = /[\u0900-\u097F]/.test(text) ? PDF_ASCENT_DEVANAGARI : PDF_ASCENT[f.font];
+  const baselineFromPoint = f.valign === "baseline" ? 0 : pdfAscent / 2;
+  return baselineFromPoint - baselineInBox;
+};
+
 const textWidthPct = (text: string, f: CertField, size: number, canvasPx: number) => {
   if (!canvasPx) return 0;
   measureCtx = measureCtx || document.createElement("canvas").getContext("2d");
@@ -422,6 +450,7 @@ function TemplateEditor({ id, onClose }: { id: string; onClose: () => void }) {
         maxWidth: 0,
         color: "#111111",
         align: "center",
+        valign: "middle",
         font: "helvetica",
         bold: false,
         italic: false,
@@ -429,6 +458,29 @@ function TemplateEditor({ id, onClose }: { id: string; onClose: () => void }) {
       },
     ]);
     setSelected(fields.length);
+    touch();
+  };
+
+  // The alignment panel changes one item, or every item when index is null.
+  const alignFields = (index: number | null, patch: Partial<CertField>) => {
+    setFields((fs) => fs.map((f, i) => (index === null || i === index ? { ...f, ...patch } : f)));
+    touch();
+  };
+
+  const nudge = (e: React.KeyboardEvent) => {
+    const step = e.shiftKey ? 1 : 0.1;
+    const move: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    const delta = move[e.key];
+    if (!delta || selected === null) return;
+    e.preventDefault();
+    const to = (v: number, d: number) => Math.min(100, Math.max(0, Math.round((v + d) * 10) / 10));
+    if (selected === "qr") setQr((q) => ({ ...q, x: to(q.x, delta[0]), y: to(q.y, delta[1]) }));
+    else setFields((fs) => fs.map((f, i) => (i === selected ? { ...f, x: to(f.x, delta[0]), y: to(f.y, delta[1]) } : f)));
     touch();
   };
 
@@ -455,6 +507,8 @@ function TemplateEditor({ id, onClose }: { id: string; onClose: () => void }) {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = target;
     setSelected(target);
+    // So the arrow keys work on what was just clicked.
+    canvasRef.current?.focus({ preventScroll: true });
   };
 
   const save = async (): Promise<boolean> => {
@@ -523,6 +577,9 @@ function TemplateEditor({ id, onClose }: { id: string; onClose: () => void }) {
             </p>
             <div
               ref={canvasRef}
+              tabIndex={0}
+              onKeyDown={nudge}
+              aria-label="Certificate layout. Arrow keys move the selected item."
               onPointerMove={(e) => drag.current !== null && moveTo(e.clientX, e.clientY)}
               onPointerUp={() => (drag.current = null)}
               onPointerCancel={() => (drag.current = null)}
@@ -544,6 +601,11 @@ function TemplateEditor({ id, onClose }: { id: string; onClose: () => void }) {
                 const f = fields[selected];
                 const { width, left } = fitBox(f);
                 return (
+                  <>
+                  <div
+                    aria-hidden="true"
+                    style={{ position: "absolute", left: 0, right: 0, top: `${f.y}%`, borderTop: "1px dashed #dc2626", pointerEvents: "none" }}
+                  />
                   <div
                     aria-hidden="true"
                     style={{
@@ -552,7 +614,7 @@ function TemplateEditor({ id, onClose }: { id: string; onClose: () => void }) {
                       width: `${width}%`,
                       top: `${f.y}%`,
                       height: `${f.fontSize * 1.9}cqw`,
-                      transform: "translateY(-50%)",
+                      transform: f.valign === "baseline" ? "translateY(-75%)" : "translateY(-50%)",
                       border: "1.5px dashed #16a34a",
                       background: "rgba(22,163,74,0.08)",
                       borderRadius: 3,
@@ -563,6 +625,7 @@ function TemplateEditor({ id, onClose }: { id: string; onClose: () => void }) {
                       Text stays inside this box
                     </span>
                   </div>
+                  </>
                 );
               })()}
               {fields.map((f, i) => {
@@ -579,9 +642,9 @@ function TemplateEditor({ id, onClose }: { id: string; onClose: () => void }) {
                       position: "absolute",
                       left: `${f.x}%`,
                       top: `${f.y}%`,
-                      transform: `translate(${f.align === "left" ? "0" : f.align === "right" ? "-100%" : "-50%"}, -50%)`,
+                      transform: `translate(${f.align === "left" ? "0" : f.align === "right" ? "-100%" : "-50%"}, ${previewShift(text, f).toFixed(4)}em)`,
                       fontSize: `${size}cqw`,
-                      lineHeight: 1.1,
+                      lineHeight: LINE_HEIGHT,
                       whiteSpace: "nowrap",
                       color: f.color,
                       fontFamily: CSS_FONT[f.font],
@@ -622,6 +685,15 @@ function TemplateEditor({ id, onClose }: { id: string; onClose: () => void }) {
                   <span style={{ background: "#111", padding: "0 4px", borderRadius: 3 }}>QR</span>
                 </div>
               )}
+            </div>
+            <div style={{ marginTop: 16 }}>
+              <CertificateAlignment
+                fields={fields}
+                labels={FIELD_LABELS}
+                selected={selected}
+                onSelect={setSelected}
+                onChange={alignFields}
+              />
             </div>
           </div>
 
@@ -738,18 +810,6 @@ function TemplateEditor({ id, onClose }: { id: string; onClose: () => void }) {
                       <option value="times">Serif (Times)</option>
                       <option value="courier">Mono (Courier)</option>
                       <option value="unicode">Noto Sans (extended)</option>
-                    </select>
-                  </label>
-                  <label className={adminStyles.label}>
-                    Align
-                    <select
-                      className={adminStyles.select}
-                      value={sel.align}
-                      onChange={(e) => patchField(selected, { align: e.target.value as CertField["align"] })}
-                    >
-                      <option value="center">Centre on point</option>
-                      <option value="left">Start at point</option>
-                      <option value="right">End at point</option>
                     </select>
                   </label>
                   <label className={adminStyles.label}>
@@ -918,6 +978,8 @@ function Register({ templates }: { templates: CertTemplate[] }) {
   const [batch, setBatch] = useState("");
   const [emailJobId, setEmailJobId] = useState("");
   const [notice, setNotice] = useState("");
+  // The selection waiting for "only pending or everyone?".
+  const [sending, setSending] = useState<string[] | null>(null);
 
   const loadBatches = useCallback(() => {
     api
@@ -1048,6 +1110,20 @@ function Register({ templates }: { templates: CertTemplate[] }) {
     }
   };
 
+  const selectAllMatching = async () => {
+    setBusyId("select");
+    setError("");
+    try {
+      const r = await api.certificateIds({ q: debounced, template, batch, status });
+      setPicked(new Set(r.ids));
+      if (r.total > r.ids.length) setNotice(`Selected the newest ${r.ids.length} of ${r.total} (the most that can be handled at once).`);
+    } catch (err) {
+      setError(errMsg(err, "Could not select them all"));
+    } finally {
+      setBusyId("");
+    }
+  };
+
   const setQr = async (ids: string[], enabled: boolean) => {
     setBusyId("qr");
     setError("");
@@ -1078,7 +1154,7 @@ function Register({ templates }: { templates: CertTemplate[] }) {
             </button>
             <button
               className={adminStyles.smallButton}
-              onClick={() => startEmails({ ids: [...picked], resend: true })}
+              onClick={() => setSending([...picked])}
               disabled={busyId === "email" || !!emailJobId}
             >
               Email {picked.size} selected
@@ -1088,6 +1164,9 @@ function Register({ templates }: { templates: CertTemplate[] }) {
             </button>
             <button className={adminStyles.smallButton} onClick={() => setQr([...picked], true)} disabled={busyId === "qr"}>
               Add QR
+            </button>
+            <button className={adminStyles.smallButton} onClick={() => setPicked(new Set())}>
+              Clear selection
             </button>
           </div>
         )}
@@ -1187,6 +1266,15 @@ function Register({ templates }: { templates: CertTemplate[] }) {
       {error && <p className={adminStyles.messageError}>{error}</p>}
       {loading && <p className={adminStyles.empty}>Loading…</p>}
       {!loading && rows.length === 0 && <p className={adminStyles.empty}>No certificates issued yet.</p>}
+
+      {allOnPage && total > rows.length && picked.size < total && (
+        <p className={adminStyles.sectionSubtitle} role="status">
+          {picked.size} selected.{" "}
+          <button type="button" className={adminStyles.linkButton} onClick={selectAllMatching} disabled={busyId === "select"}>
+            {busyId === "select" ? "Selecting…" : `Select all ${total} certificates`}
+          </button>
+        </p>
+      )}
 
       {rows.length > 0 && (
         <div className={adminStyles.tableWrap}>
@@ -1309,6 +1397,19 @@ function Register({ templates }: { templates: CertTemplate[] }) {
         </div>
       )}
       <Pagination page={page} totalPages={totalPages} total={total} onPageChange={setPage} limit={limit} onLimitChange={changeLimit} />
+
+      {sending && (
+        <CertificateSendDialog
+          ids={sending}
+          onClose={() => setSending(null)}
+          onSend={(resend) => {
+            const ids = sending;
+            setSending(null);
+            setPicked(new Set());
+            startEmails({ ids, resend });
+          }}
+        />
+      )}
 
       {revoking && (
         <RevokeModal

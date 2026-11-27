@@ -7,6 +7,7 @@ import adminStyles from "../admin/admin.module.css";
 import StudentEmptyState from "./StudentEmptyState";
 import StudentLoading from "./StudentLoading";
 import Pagination from "../Pagination";
+import ToolLogo from "../ToolLogo";
 import ListToolbar from "../admin/ListToolbar";
 import { useDebounced } from "../admin/useDebounced";
 
@@ -18,7 +19,7 @@ export default function StudentTools() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("name");
+  const [sort, setSort] = useState("newest");
   const q = useDebounced(search);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -54,13 +55,13 @@ export default function StudentTools() {
             label: "Sort by",
             value: sort,
             options: [
-              { value: "name", label: "Name (A-Z)" },
               { value: "newest", label: "Newest first" },
               { value: "oldest", label: "Oldest first" },
+              { value: "name", label: "Name (A-Z)" },
             ],
             onChange: (v) => { setSort(v); setPage(1); },
           }}
-          onClear={() => { setSearch(""); setSort("name"); setPage(1); }}
+          onClear={() => { setSearch(""); setSort("newest"); setPage(1); }}
           total={total}
         />
         {loading && <StudentLoading />}
@@ -80,7 +81,12 @@ export default function StudentTools() {
               <tbody>
                 {tools.map((t) => (
                   <tr key={t._id}>
-                    <td style={{ overflowWrap: "anywhere" }}>{t.name}</td>
+                    <td style={{ overflowWrap: "anywhere" }}>
+                      <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <ToolLogo name={t.name} src={t.logoUrl} />
+                        {t.name}
+                      </span>
+                    </td>
                     <td>
                       <a
                         href={t.url}

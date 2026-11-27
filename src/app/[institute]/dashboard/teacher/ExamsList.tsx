@@ -11,6 +11,7 @@ import styles from "./teacher.module.css";
 import BatchSwitcher from "./BatchSwitcher";
 import Pagination from "../Pagination";
 import ListToolbar from "../admin/ListToolbar";
+import ExamImport from "./ExamImport";
 import { useDebounced } from "../admin/useDebounced";
 
 
@@ -127,6 +128,26 @@ export default function ExamsList() {
               {error && <p className={adminStyles.messageError}>{error}</p>}
             </div>
           </form>
+        </section>
+
+        <section className={adminStyles.section}>
+          <div className={adminStyles.sectionHead}>
+            <div>
+              <h2 className={adminStyles.sectionTitle}>Upload an exam (JSON)</h2>
+              <p className={adminStyles.sectionSubtitle}>
+                Creates a draft with all its questions from one file. Check it, then publish.
+              </p>
+            </div>
+          </div>
+          <ExamImport
+            buttonLabel="Create exam from file"
+            onImport={async (file) => {
+              if (!activeBatchId) throw new ApiError("Choose a batch first", 400);
+              const { exam } = await api.importExam(activeBatchId, file);
+              await load();
+              return `"${exam.title}" created with ${exam.questionCount} question${exam.questionCount === 1 ? "" : "s"}. Open it below to check and publish.`;
+            }}
+          />
         </section>
 
         <section className={adminStyles.section}>

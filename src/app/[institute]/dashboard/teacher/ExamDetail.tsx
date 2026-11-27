@@ -10,6 +10,7 @@ import adminStyles from "../admin/admin.module.css";
 import styles from "./teacher.module.css";
 import Pagination from "../Pagination";
 import ListToolbar from "../admin/ListToolbar";
+import ExamImport from "./ExamImport";
 
 const STATUS_BADGE: Record<string, string> = {
   draft: adminStyles.badgePending,
@@ -35,7 +36,7 @@ export default function ExamDetail() {
   const [actionError, setActionError] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
   const [rq, setRq] = useState("");
-  const [rSort, setRSort] = useState("name");
+  const [rSort, setRSort] = useState("recent");
   const [rPage, setRPage] = useState(1);
   const [rLimit, setRLimit] = useState(10);
   useEffect(() => setRPage(1), [rq, rSort, rLimit]);
@@ -44,9 +45,9 @@ export default function ExamDetail() {
   const [qError, setQError] = useState("");
   const [qSubmitting, setQSubmitting] = useState(false);
   const [editingQid, setEditingQid] = useState<string | null>(null);
+  const [replaceOnImport, setReplaceOnImport] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await api.getExam(id);
       setExam(res.exam);
@@ -175,7 +176,7 @@ export default function ExamDetail() {
     router.push(`/${institute}/dashboard/teacher/exams`);
   };
 
-  if (loading || !exam) {
+  if ((loading && !exam) || !exam) {
     return (
       <div className={styles.loadingRow}>
         <span className={styles.spinner} aria-hidden="true" />
@@ -189,7 +190,10 @@ export default function ExamDetail() {
   const emailOf = (s: Submission) => (typeof s.student === "object" ? s.student.email : "");
   const resultRows = submissions
     .filter((s) => !rNeedle || `${nameOf(s)} ${emailOf(s)}`.toLowerCase().includes(rNeedle))
-    .sort((a, b) => (rSort === "score_desc" ? b.score - a.score : rSort === "score_asc" ? a.score - b.score : nameOf(a).localeCompare(nameOf(b))));
+    // "recent" keeps the server's order: latest submission first.
+    .sort((a, b) =>
+      rSort === "score_desc" ? b.score - a.score : rSort === "score_asc" ? a.score - b.score : rSort === "name" ? nameOf(a).localeCompare(nameOf(b)) : 0
+    );
   const rTotalPages = Math.max(1, Math.ceil(resultRows.length / rLimit));
   const resultPage = resultRows.slice((rPage - 1) * rLimit, rPage * rLimit);
 
@@ -361,6 +365,36 @@ export default function ExamDetail() {
           </section>
         )}
 
+        {isDraft && (
+          <section className={adminStyles.section}>
+            <div className={adminStyles.sectionHead}>
+              <div>
+                <h2 className={adminStyles.sectionTitle}>Upload questions (JSON)</h2>
+                <p className={adminStyles.sectionSubtitle}>Add many questions at once from a file.</p>
+              </div>
+            </div>
+            <ExamImport
+              buttonLabel="Import questions"
+              onImport={async (file) => {
+                if (replaceOnImport && exam.questions.length > 0 && !window.confirm("Remove the current questions and use only the file's?")) {
+                  throw new ApiError("Import cancelled", 400);
+                }
+                const res = await api.importQuestions(id, file, replaceOnImport);
+                setExam(res.exam);
+                resetQForm();
+                return `${res.imported} question${res.imported === 1 ? "" : "s"} imported.`;
+              }}
+            >
+              {exam.questions.length > 0 && (
+                <label className={`${adminStyles.checkRow} ${adminStyles.fullRow}`}>
+                  <input type="checkbox" checked={replaceOnImport} onChange={(e) => setReplaceOnImport(e.target.checked)} />
+                  Replace the current {exam.questions.length} question(s)
+                </label>
+              )}
+            </ExamImport>
+          </section>
+        )}
+
         <section className={adminStyles.section}>
           <div className={adminStyles.sectionHead}>
             <div>
@@ -425,8 +459,8 @@ export default function ExamDetail() {
                 onSearch={setRq}
                 placeholder="Search student name or email"
                 total={resultRows.length}
-                sort={{ key: "sort", label: "Sort by", value: rSort, onChange: setRSort, options: [{ value: "name", label: "Name (A-Z)" }, { value: "score_desc", label: "Highest score" }, { value: "score_asc", label: "Lowest score" }] }}
-                onClear={() => { setRq(""); setRSort("name"); }}
+                sort={{ key: "sort", label: "Sort by", value: rSort, onChange: setRSort, options: [{ value: "recent", label: "Newest first" }, { value: "name", label: "Name (A-Z)" }, { value: "score_desc", label: "Highest score" }, { value: "score_asc", label: "Lowest score" }] }}
+                onClear={() => { setRq(""); setRSort("recent"); }}
               />
             )}
             {submissions.length === 0 && (
