@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { SITE_DESCRIPTION } from "@/lib/seo";
 
 // Lets a phone or laptop install InstituteSathi like an app. /login sends people who
 // are already signed in straight to their own institute's dashboard.
@@ -6,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "InstituteSathi",
     short_name: "InstituteSathi",
-    description: "Manage students, teachers, telecallers, and admins in one place.",
+    description: SITE_DESCRIPTION,
     id: "/",
     start_url: "/login",
     scope: "/",

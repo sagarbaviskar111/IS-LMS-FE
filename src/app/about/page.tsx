@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import SitePage, { siteStyles as s } from "@/components/SitePage";
 import landing from "../landing.module.css";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "About | InstituteSathi",
-  description: "InstituteSathi is one dashboard for coaching institutes: admissions, fees, classes, exams, leads and certificates.",
-};
+export const metadata = pageMetadata({
+  title: "About – Software for Coaching Institutes",
+  description: "Why InstituteSathi exists: one dashboard that replaces the registers, fee notebooks and spreadsheets Indian coaching institutes run on.",
+  path: "/about",
+});
 
 const DOES = [
   ["Admissions that verify", "A registration link per course with ID proofs, a live photo, a signature and the fee, so the paperwork is done before the first class."],

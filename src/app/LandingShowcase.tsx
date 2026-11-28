@@ -74,7 +74,7 @@ export default function LandingShowcase() {
               <span className={sharedStyles.browserDot} />
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={active.src} alt={active.label} />
+            <img src={active.src} alt={`InstituteSathi ${active.label.toLowerCase()} screen`} width={1568} height={709} />
           </div>
 
           <p className={styles.caption}>{active.caption}</p>

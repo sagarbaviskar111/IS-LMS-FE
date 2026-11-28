@@ -195,7 +195,7 @@ function BrandingTile() {
       </header>
       <div className={styles.browser}>
         <div className={styles.urlBar}>
-          <span>🔒</span> sunrise-classes.institutesathi.com
+          <span>🔒</span> institutesathi.com/sunrise-classes/login
         </div>
         <div className={styles.loginCard} style={{ ["--demo" as string]: c.color }}>
           <span className={styles.logoDot}>S</span>

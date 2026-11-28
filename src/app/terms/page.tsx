@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import SitePage, { siteStyles as s } from "@/components/SitePage";
 import { SITE } from "@/lib/siteInfo";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Terms of Service | InstituteSathi",
-  description: "The rules for using InstituteSathi as an institute, teacher, telecaller or student.",
-};
+export const metadata = pageMetadata({
+  title: "Terms of Service",
+  description: "Terms of service for InstituteSathi: the rules for using the coaching management software as an institute, teacher, telecaller or student.",
+  path: "/terms",
+});
 
 const SECTIONS = [
   ["about", "What InstituteSathi is"],

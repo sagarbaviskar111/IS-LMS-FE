@@ -11,6 +11,16 @@ import local from "./get-started.module.css";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
+// Shown in the form and in the server-rendered fallback, so crawlers see it too.
+function Intro() {
+  return (
+    <>
+      <h1 className={styles.title}>Set up your institute</h1>
+      <p className={styles.subtitle}>Create the admin account for your coaching institute.</p>
+    </>
+  );
+}
+
 function Form() {
   const searchParams = useSearchParams();
   const [instituteName, setInstituteName] = useState("");
@@ -66,8 +76,7 @@ function Form() {
 
   return (
     <form className={styles.card} onSubmit={handleSubmit}>
-      <h1 className={styles.title}>Set up your institute</h1>
-      <p className={styles.subtitle}>Create the admin account for your coaching institute.</p>
+      <Intro />
 
       {settings && settings.signupOpen === false && (
         <p className={styles.error} role="alert">
@@ -207,7 +216,14 @@ export default function GetStarted() {
         <div className={styles.brandRow}>
           <BrandLogo height={40} />
         </div>
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div className={styles.card}>
+              <Intro />
+              <p className={local.trialNote}>Free trial, no card needed.</p>
+            </div>
+          }
+        >
           <Form />
         </Suspense>
       </div>

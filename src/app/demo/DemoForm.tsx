@@ -20,6 +20,25 @@ const BANDS: { value: DemoStudentBand; label: string }[] = [
 const TOOLS = ["Excel or paper", "Classplus", "Teachmint", "Edmingle", "Entab", "Other", "None"];
 const TIMES = ["Morning", "Afternoon", "Evening", "WhatsApp me first"];
 
+// Shown in the form and in the server-rendered fallback, so crawlers see it too.
+function Intro() {
+  return (
+    <>
+      <h1 className={styles.title}>Book a demo</h1>
+      <p className={styles.subtitle}>Tell us a little about your institute and we will get in touch.</p>
+
+      <div className={local.intro}>
+        A 20-minute walkthrough, set up around your batches and fee structure:
+        <ul>
+          <li>Attendance and fee reminders for a sample batch</li>
+          <li>Collecting fees into your own Razorpay account</li>
+          <li>Questions about moving over from registers or another app</li>
+        </ul>
+      </div>
+    </>
+  );
+}
+
 function Form() {
   const searchParams = useSearchParams();
   const [name, setName] = useState("");
@@ -94,17 +113,7 @@ function Form() {
 
   return (
     <form className={styles.card} onSubmit={handleSubmit}>
-      <h1 className={styles.title}>Book a demo</h1>
-      <p className={styles.subtitle}>Tell us a little about your institute and we will get in touch.</p>
-
-      <div className={local.intro}>
-        A 20-minute walkthrough, set up around your batches and fee structure:
-        <ul>
-          <li>Attendance and fee reminders for a sample batch</li>
-          <li>Collecting fees into your own Razorpay account</li>
-          <li>Questions about moving over from registers or another app</li>
-        </ul>
-      </div>
+      <Intro />
 
       <label className={styles.label}>
         <span>
@@ -271,7 +280,13 @@ export default function DemoForm() {
         <div className={styles.brandRow}>
           <BrandLogo height={40} />
         </div>
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div className={styles.card}>
+              <Intro />
+            </div>
+          }
+        >
           <Form />
         </Suspense>
       </div>

@@ -9,6 +9,7 @@ const COLUMNS = [
       { href: "/#services", label: "Features" },
       { href: "/pricing", label: "Pricing" },
       { href: "/demo", label: "Book a demo" },
+      { href: "/student-portfolio", label: "Free student portfolio" },
       { href: "/#how-it-works", label: "How it works" },
       { href: "/#showcase", label: "Product" },
     ],
@@ -42,7 +43,7 @@ export default function SiteFooter() {
               <div className={styles.footerMark}>IS</div>
               <span className={styles.footerBrandName}>InstituteSathi</span>
             </div>
-            <p className={styles.footerTagline}>The all-in-one dashboard for coaching institutes.</p>
+            <p className={styles.footerTagline}>Coaching institute management software for India.</p>
           </div>
 
           <div className={styles.footerCols}>

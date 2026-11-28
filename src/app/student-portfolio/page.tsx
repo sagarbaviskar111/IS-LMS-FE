@@ -3,6 +3,14 @@ import ThemeToggle from "@/components/ThemeToggle";
 import BrandLogo from "@/components/BrandLogo";
 import landingStyles from "../landing.module.css";
 import styles from "./StudentPortfolioIntro.module.css";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Free Student Portfolio Maker",
+  description: "Create a free online student portfolio with your photo, education, projects, experience and skills, and share one link on your resume or LinkedIn.",
+  path: "/student-portfolio",
+  keywords: ["free student portfolio","online portfolio maker for students","student portfolio website India"],
+});
 
 const INCLUDED = [
   "Profile picture & a custom background banner",

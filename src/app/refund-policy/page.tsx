@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import SitePage, { siteStyles as s } from "@/components/SitePage";
 import { SITE } from "@/lib/siteInfo";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Refund & Cancellation Policy | InstituteSathi",
-  description: "How fee refunds, cancellations and failed or duplicate payments work on InstituteSathi.",
-};
+export const metadata = pageMetadata({
+  title: "Refund and Cancellation Policy",
+  description: "How fee refunds, cancellations and failed or duplicate online payments are handled on InstituteSathi.",
+  path: "/refund-policy",
+});
 
 export default function RefundPolicyPage() {
   return (

@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import SitePage, { siteStyles as s } from "@/components/SitePage";
 import landing from "../landing.module.css";
 import { SITE } from "@/lib/siteInfo";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Careers | InstituteSathi",
-  description: "Work with us on software for India's coaching institutes.",
-};
+export const metadata = pageMetadata({
+  title: "Careers",
+  description: "Work with InstituteSathi and build software that India's coaching institutes use every day for admissions, fees and classes.",
+  path: "/careers",
+});
 
 const AREAS = [
   ["Engineering", "Next.js, Node.js and MongoDB. Payments, certificates, attendance and the many small details of a real institute."],

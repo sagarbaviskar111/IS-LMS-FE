@@ -3,6 +3,7 @@ import SiteFooter from "@/components/SiteFooter";
 import sharedStyles from "./landing.module.css";
 import styles from "./LandingTestimonials.module.css";
 import { TestimonialItem } from "@/lib/defaultTestimonials";
+import { HOME_FAQS } from "@/lib/seoContent";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/+$/, "");
 
@@ -18,39 +19,6 @@ async function loadTestimonials(): Promise<TestimonialItem[]> {
     return [];
   }
 }
-
-const faqs: { question: string; answer: string }[] = [
-  {
-    question: "Does every institute get its own website?",
-    answer:
-      "Yes — every institute gets a branded portal at its own URL (e.g. institutesathi.com/your-institute-name), with its own logo and accent color shown alongside the InstituteSathi mark.",
-  },
-  {
-    question: "Can students see their fee and assignment status without calling the office?",
-    answer:
-      "Yes — every student gets their own dashboard showing attendance, assignments (with due dates), study material and session recordings.",
-  },
-  {
-    question: "How do assignment due dates work?",
-    answer:
-      "Teachers set a due date when creating an assignment; students can upload their work any time before it, and submission auto-locks once the deadline passes.",
-  },
-  {
-    question: "Where are session recordings hosted, and are they safe from being shared elsewhere?",
-    answer:
-      "Recordings play through a custom in-dashboard player — students never see or click a raw external video link.",
-  },
-  {
-    question: "Can we collect admission/registration fees online?",
-    answer:
-      "Yes — registration links can require an online payment via Razorpay before the account is activated.",
-  },
-  {
-    question: "How long does it take to set up?",
-    answer:
-      "Most institutes are live with their branding, batches and first students added within a day.",
-  },
-];
 
 export default async function LandingTestimonials() {
   const testimonials = await loadTestimonials();
@@ -91,7 +59,7 @@ export default async function LandingTestimonials() {
           </div>
 
           <div className={styles.faqList}>
-            {faqs.map((f) => (
+            {HOME_FAQS.map((f) => (
               <details key={f.question} className={styles.faqItem}>
                 <summary className={styles.faqSummary}>
                   {f.question}

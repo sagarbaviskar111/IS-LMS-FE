@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
 import SitePage, { siteStyles as s } from "@/components/SitePage";
 import { SITE } from "@/lib/siteInfo";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy | InstituteSathi",
+export const metadata = pageMetadata({
+  title: "Privacy Policy",
   description: "What personal data InstituteSathi collects from students, staff and institutes, why, and the rights you have over it.",
-};
+  path: "/privacy",
+});
 
 const SECTIONS = [
   ["who", "Who this policy covers"],

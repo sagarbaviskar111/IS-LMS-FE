@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import SitePage, { siteStyles as s } from "@/components/SitePage";
 import { SITE } from "@/lib/siteInfo";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Contact | InstituteSathi",
-  description: "Reach the InstituteSathi team for support, sales or privacy questions.",
-};
+export const metadata = pageMetadata({
+  title: "Contact Support and Sales",
+  description: "Contact the InstituteSathi team about setting up your coaching institute, product support, demos, billing or data privacy requests.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

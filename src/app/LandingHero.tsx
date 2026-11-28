@@ -5,7 +5,7 @@ import heroStyles from "./LandingHero.module.css";
 const POINTS = [
   "Fee reminders by email, sent automatically",
   "Batch-wise attendance, no paper register",
-  "Your own logo and link: sunrise-classes.institutesathi.com",
+  "Your own logo and link: institutesathi.com/sunrise-classes/login",
 ];
 
 const PREVIEW_ROWS = [
@@ -19,7 +19,7 @@ export default function LandingHero() {
     <section className={heroStyles.hero}>
       <div className={`${styles.container} ${heroStyles.grid}`}>
         <div className={heroStyles.copy}>
-          <span className={styles.eyebrow}>Built for Indian coaching institutes</span>
+          <span className={styles.eyebrow}>Coaching institute management software for India</span>
           <h1 className={heroStyles.title}>
             Run your coaching institute like a business, not a pile of spreadsheets and registers.
           </h1>

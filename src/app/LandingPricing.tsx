@@ -1,25 +1,10 @@
 import Link from "next/link";
 import sharedStyles from "./landing.module.css";
 import styles from "./LandingPricing.module.css";
-import PricingCards, { PricingPlan, PricingSettings } from "./PricingCards";
+import PricingCards from "./PricingCards";
+import { loadPlans } from "@/lib/plans";
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/+$/, "");
-
-async function loadPlans(): Promise<{ plans: PricingPlan[]; settings: PricingSettings } | null> {
-  try {
-    const res = await fetch(`${API_URL}/api/billing/plans`, { next: { revalidate: 60 } });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { plans?: PricingPlan[]; settings?: PricingSettings };
-    if (!data.settings || !data.plans) return null;
-    if (data.settings.pricingMode === "plan" && data.plans.length === 0) return null;
-    return { plans: data.plans, settings: data.settings };
-  } catch {
-    return null;
-  }
-}
-
-// Plans and prices come from the superadmin's billing settings. If the API is
-// unreachable the section is hidden rather than showing stale numbers.
+// The section is hidden when plans can't be loaded.
 export default async function LandingPricing({ standalone = false }: { standalone?: boolean }) {
   const data = await loadPlans();
   const Heading = standalone ? "h1" : "h2";
