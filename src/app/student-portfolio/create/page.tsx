@@ -96,7 +96,7 @@ export default function CreatePortfolioPage() {
 
         <h1 className={styles.pageTitle}>Create your portfolio</h1>
         <p className={styles.pageSubtitle}>
-          Build a free, shareable resume page in a few minutes.
+          Build a shareable resume page in a few minutes. This will cost you ₹699 for 3 years.
         </p>
 
         <PortfolioForm

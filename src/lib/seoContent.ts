@@ -23,7 +23,7 @@ export const FEATURES: [string, string][] = [
   ["Lead management", "Inquiry forms, lead assignment to telecallers, follow-ups and conversion of a lead into a student."],
   ["Certificates", "Certificates on the institute's own template, each with a QR code that anyone can verify."],
   ["Role-based access", "Separate dashboards for admin, sub-admin, teacher, telecaller and student."],
-  ["Student portfolio", "A free public portfolio page that any student can create, with or without an institute."],
+  ["Student portfolio", "A public portfolio page that any student can create for ₹699 for 3 years, with or without an institute."],
 ];
 
 export const HOME_FAQS: Faq[] = [

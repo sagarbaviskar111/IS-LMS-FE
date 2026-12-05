@@ -6,10 +6,10 @@ import styles from "./StudentPortfolioIntro.module.css";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Free Student Portfolio Maker",
-  description: "Create a free online student portfolio with your photo, education, projects, experience and skills, and share one link on your resume or LinkedIn.",
+  title: "Student Portfolio Maker — ₹699 for 3 Years",
+  description: "Create an online student portfolio for just ₹699 for 3 years, with your photo, education, projects, experience and skills, and share one link on your resume or LinkedIn.",
   path: "/student-portfolio",
-  keywords: ["free student portfolio","online portfolio maker for students","student portfolio website India"],
+  keywords: ["student portfolio","online portfolio maker for students","student portfolio website India"],
 });
 
 const INCLUDED = [
@@ -45,12 +45,12 @@ export default function StudentPortfolioIntroPage() {
 
       <section className={landingStyles.section}>
         <div className={`${landingStyles.container} ${styles.hero}`}>
-          <span className={landingStyles.eyebrow}>Free · No institute needed</span>
+          <span className={landingStyles.eyebrow}>₹699 for 3 years · No institute needed</span>
           <h1 className={styles.title}>
             One link for your whole story — not just your resume.
           </h1>
           <p className={styles.subtitle}>
-            Build a free, shareable student portfolio with your photo, education, projects,
+            Build a shareable student portfolio with your photo, education, projects,
             experience, skills and achievements. Get a clean public link you can drop straight
             into your resume, LinkedIn or job applications — anyone can make one, whether or not
             you&apos;re at an InstituteSathi institute.
@@ -58,7 +58,7 @@ export default function StudentPortfolioIntroPage() {
 
           <div className={landingStyles.buttonRow}>
             <Link href="/student-portfolio/create" className={landingStyles.buttonPrimary}>
-              Create your portfolio — it&apos;s free
+              Create your portfolio — ₹699 for 3 years
             </Link>
             <Link href="/student-portfolio/login" className={landingStyles.buttonSecondary}>
               I already have one
@@ -109,7 +109,7 @@ export default function StudentPortfolioIntroPage() {
       <section className={landingStyles.section}>
         <div className={`${landingStyles.container} ${styles.ctaBand}`}>
           <h2 className={landingStyles.sectionTitle}>Ready to put yourself online?</h2>
-          <p className={landingStyles.sectionSubtitle}>Takes a few minutes. Free, always.</p>
+          <p className={landingStyles.sectionSubtitle}>Takes a few minutes. One payment of ₹699 covers 3 years.</p>
           <div className={landingStyles.buttonRow} style={{ justifyContent: "center", marginTop: 20 }}>
             <Link href="/student-portfolio/create" className={landingStyles.buttonPrimary}>
               Create your portfolio →

@@ -65,7 +65,7 @@ export async function GET() {
     `- [Pricing](${SITE_URL}/pricing): plans and billing questions`,
     `- [Start free trial](${SITE_URL}/get-started): set up an institute`,
     `- [Book a demo](${SITE_URL}/demo): 20-minute walkthrough`,
-    `- [Student portfolio](${SITE_URL}/student-portfolio): free portfolio page for students`,
+    `- [Student portfolio](${SITE_URL}/student-portfolio): portfolio page for students, ₹699 for 3 years`,
     `- [About](${SITE_URL}/about)`,
     `- [Contact](${SITE_URL}/contact)`,
     `- [Privacy Policy](${SITE_URL}/privacy)`,
