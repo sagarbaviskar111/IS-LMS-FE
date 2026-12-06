@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api, ApiError, PortfolioPublic } from "@/lib/api";
@@ -83,6 +84,123 @@ function formatExpRange(startDate?: string, endDate?: string, current?: boolean)
   return "";
 }
 
+// Side card on the public page: the real owner can sign in right here. If they are
+// already signed in to this very portfolio it becomes a shortcut to the editor.
+function OwnerCard({ slug, name }: { slug: string; name: string }) {
+  const router = useRouter();
+  const [ownerSlug, setOwnerSlug] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let off = false;
+    api
+      .portfolioMe()
+      .then((r) => {
+        if (!off) setOwnerSlug(r.portfolio.slug);
+      })
+      .catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, []);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      await api.portfolioLogin(email, password);
+      router.push("/student-portfolio/dashboard");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Login failed");
+      setBusy(false);
+    }
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt("Portfolio link", window.location.href);
+    }
+  };
+
+  return (
+    <aside className={styles.aside}>
+      <div className={styles.sideCard}>
+        <h2 className={styles.sideTitle}>Share this portfolio</h2>
+        <button type="button" className={styles.sideButtonGhost} onClick={copy}>
+          {copied ? "Link copied ✓" : "Copy link"}
+        </button>
+      </div>
+
+      <div className={styles.sideCard}>
+        {ownerSlug === slug ? (
+          <>
+            <h2 className={styles.sideTitle}>Welcome back, {name.split(" ")[0]}</h2>
+            <p className={styles.sideText}>You are signed in. Update your details, skills and projects any time.</p>
+            <Link href="/student-portfolio/dashboard" className={styles.sideButton}>
+              Edit my portfolio
+            </Link>
+          </>
+        ) : (
+          <form onSubmit={submit}>
+            <h2 className={styles.sideTitle}>Is this your portfolio?</h2>
+            <p className={styles.sideText}>Sign in to edit it.</p>
+            <label className={styles.sideLabel}>
+              Email
+              <input
+                className={styles.sideInput}
+                type="email"
+                autoComplete="username"
+                inputMode="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </label>
+            <label className={styles.sideLabel}>
+              Password
+              <span className={styles.sidePasswordWrap}>
+                <input
+                  className={styles.sideInput}
+                  type={show ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button type="button" className={styles.sideToggle} onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"}>
+                  {show ? "Hide" : "Show"}
+                </button>
+              </span>
+            </label>
+            {error && (
+              <p className={styles.sideError} role="alert">
+                {error}
+              </p>
+            )}
+            <button className={styles.sideButton} disabled={busy}>
+              {busy ? "Signing in…" : "Sign in"}
+            </button>
+          </form>
+        )}
+      </div>
+    </aside>
+  );
+}
+
 export default function StudentPortfolioPage() {
   const { slug } = useParams<{ slug: string }>();
   const [portfolio, setPortfolio] = useState<PortfolioPublic | null>(null);
@@ -148,194 +266,193 @@ export default function StudentPortfolioPage() {
         className={styles.cover}
         style={
           portfolio.backgroundImageUrl
-            ? {
-                backgroundImage: `url(${portfolio.backgroundImageUrl})`,
-                backgroundSize: "cover",
-                backgroundPosition: "center",
-              }
-            : {
-                background: "var(--brand)",
-              }
+            ? { backgroundImage: `url(${portfolio.backgroundImageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
+            : undefined
         }
       >
         <div className={styles.coverOverlay} />
       </div>
 
       <div className={styles.container}>
-        <div className={styles.profileRow}>
-          {portfolio.profilePictureUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={portfolio.profilePictureUrl} alt={portfolio.name} className={styles.profilePicture} />
-          ) : (
-            <div className={styles.profilePlaceholder}>{initials}</div>
-          )}
+        <div className={styles.layout}>
+          <main className={styles.main}>
+            <header className={styles.hero}>
+              {portfolio.profilePictureUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={portfolio.profilePictureUrl} alt={portfolio.name} className={styles.profilePicture} />
+              ) : (
+                <div className={styles.profilePlaceholder}>{initials}</div>
+              )}
+              <h1 className={styles.name}>{portfolio.name}</h1>
+              {portfolio.headline && <p className={styles.headline}>{portfolio.headline}</p>}
+
+              {(portfolio.location || portfolio.phone) && (
+                <div className={styles.metaRow}>
+                  {portfolio.location && (
+                    <span className={styles.metaItem}>
+                      <LocationIcon />
+                      {portfolio.location}
+                    </span>
+                  )}
+                  {portfolio.phone && (
+                    <span className={styles.metaItem}>
+                      <PhoneIcon />
+                      {portfolio.phone}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {hasSocial && (
+                <div className={styles.socialRow}>
+                  {social.linkedin && (
+                    <a href={social.linkedin} target="_blank" rel="noopener noreferrer" className={styles.socialPill}>
+                      <LinkedInIcon />
+                      LinkedIn
+                    </a>
+                  )}
+                  {social.naukri && (
+                    <a href={social.naukri} target="_blank" rel="noopener noreferrer" className={styles.socialPill}>
+                      <NaukriIcon />
+                      Naukri
+                    </a>
+                  )}
+                  {social.github && (
+                    <a href={social.github} target="_blank" rel="noopener noreferrer" className={styles.socialPill}>
+                      <GitHubIcon />
+                      GitHub
+                    </a>
+                  )}
+                  {social.website && (
+                    <a href={social.website} target="_blank" rel="noopener noreferrer" className={styles.socialPill}>
+                      <WebsiteIcon />
+                      Website
+                    </a>
+                  )}
+                </div>
+              )}
+            </header>
+
+            {portfolio.bio && (
+              <section className={styles.section}>
+                <h2 className={styles.sectionTitle}>About</h2>
+                <p className={styles.bioText}>{portfolio.bio}</p>
+              </section>
+            )}
+
+            {portfolio.skills && portfolio.skills.length > 0 && (
+              <section className={styles.section}>
+                <h2 className={styles.sectionTitle}>Skills</h2>
+                <div className={styles.pillGroup}>
+                  {portfolio.skills.map((skill, idx) => (
+                    <span key={`${skill}-${idx}`} className={styles.skillPill}>
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {portfolio.experience && portfolio.experience.length > 0 && (
+              <section className={styles.section}>
+                <h2 className={styles.sectionTitle}>Experience</h2>
+                <div className={styles.timeline}>
+                  {portfolio.experience.map((exp, idx) => (
+                    <div key={idx} className={styles.timelineItem}>
+                      <span className={styles.timelineDot} />
+                      <div className={styles.timelineContent}>
+                        <p className={styles.timelineTitle}>
+                          {exp.role} <span className={styles.timelineAt}>at</span> {exp.company}
+                        </p>
+                        <p className={styles.timelineDate}>{formatExpRange(exp.startDate, exp.endDate, exp.current)}</p>
+                        {exp.description && <p className={styles.timelineDescription}>{exp.description}</p>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {portfolio.education && portfolio.education.length > 0 && (
+              <section className={styles.section}>
+                <h2 className={styles.sectionTitle}>Education</h2>
+                <div className={styles.timeline}>
+                  {portfolio.education.map((edu, idx) => (
+                    <div key={idx} className={styles.timelineItem}>
+                      <span className={styles.timelineDot} />
+                      <div className={styles.timelineContent}>
+                        <p className={styles.timelineTitle}>
+                          {edu.degree}
+                          {edu.fieldOfStudy ? ` in ${edu.fieldOfStudy}` : ""}
+                        </p>
+                        <p className={styles.timelineAt}>{edu.institution}</p>
+                        <p className={styles.timelineDate}>{formatEduRange(edu.startYear, edu.endYear)}</p>
+                        {edu.grade && <p className={styles.timelineGrade}>{edu.grade}</p>}
+                        {edu.description && <p className={styles.timelineDescription}>{edu.description}</p>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {portfolio.projects && portfolio.projects.length > 0 && (
+              <section className={styles.section}>
+                <h2 className={styles.sectionTitle}>Projects</h2>
+                <div className={styles.projectGrid}>
+                  {portfolio.projects.map((project, idx) => (
+                    <div key={idx} className={styles.projectCard}>
+                      <p className={styles.projectTitle}>{project.title}</p>
+                      {project.description && <p className={styles.projectDescription}>{project.description}</p>}
+                      {project.techStack && project.techStack.length > 0 && (
+                        <div className={styles.pillGroup}>
+                          {project.techStack.map((tech, techIdx) => (
+                            <span key={`${tech}-${techIdx}`} className={styles.skillPill}>
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {(project.link || project.github) && (
+                        <div className={styles.projectLinks}>
+                          {project.link && (
+                            <a href={project.link} target="_blank" rel="noopener noreferrer" className={styles.projectLink}>
+                              Live demo →
+                            </a>
+                          )}
+                          {project.github && (
+                            <a href={project.github} target="_blank" rel="noopener noreferrer" className={styles.projectLink}>
+                              View code →
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {portfolio.achievements && portfolio.achievements.length > 0 && (
+              <section className={styles.section}>
+                <h2 className={styles.sectionTitle}>Achievements</h2>
+                <div className={styles.achievementList}>
+                  {portfolio.achievements.map((achievement, idx) => (
+                    <div key={idx} className={styles.achievementItem}>
+                      <div className={styles.achievementHeader}>
+                        <p className={styles.achievementTitle}>{achievement.title}</p>
+                        {achievement.date && <span className={styles.achievementDate}>{achievement.date}</span>}
+                      </div>
+                      {achievement.description && <p className={styles.achievementDescription}>{achievement.description}</p>}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </main>
+
+          <OwnerCard slug={portfolio.slug} name={portfolio.name} />
         </div>
-
-        <h1 className={styles.name}>{portfolio.name}</h1>
-        {portfolio.headline && <p className={styles.headline}>{portfolio.headline}</p>}
-
-        {(portfolio.location || portfolio.phone) && (
-          <div className={styles.metaRow}>
-            {portfolio.location && (
-              <span className={styles.metaItem}>
-                <LocationIcon />
-                {portfolio.location}
-              </span>
-            )}
-            {portfolio.phone && (
-              <span className={styles.metaItem}>
-                <PhoneIcon />
-                {portfolio.phone}
-              </span>
-            )}
-          </div>
-        )}
-
-        {hasSocial && (
-          <div className={styles.socialRow}>
-            {social.linkedin && (
-              <a href={social.linkedin} target="_blank" rel="noopener noreferrer" className={styles.socialPill}>
-                <LinkedInIcon />
-                LinkedIn
-              </a>
-            )}
-            {social.naukri && (
-              <a href={social.naukri} target="_blank" rel="noopener noreferrer" className={styles.socialPill}>
-                <NaukriIcon />
-                Naukri
-              </a>
-            )}
-            {social.github && (
-              <a href={social.github} target="_blank" rel="noopener noreferrer" className={styles.socialPill}>
-                <GitHubIcon />
-                GitHub
-              </a>
-            )}
-            {social.website && (
-              <a href={social.website} target="_blank" rel="noopener noreferrer" className={styles.socialPill}>
-                <WebsiteIcon />
-                Website
-              </a>
-            )}
-          </div>
-        )}
-
-        {portfolio.bio && (
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>About</h2>
-            <p className={styles.bioText}>{portfolio.bio}</p>
-          </section>
-        )}
-
-        {portfolio.skills && portfolio.skills.length > 0 && (
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>Skills</h2>
-            <div className={styles.pillGroup}>
-              {portfolio.skills.map((skill, idx) => (
-                <span key={`${skill}-${idx}`} className={styles.skillPill}>
-                  {skill}
-                </span>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {portfolio.experience && portfolio.experience.length > 0 && (
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>Experience</h2>
-            <div className={styles.timeline}>
-              {portfolio.experience.map((exp, idx) => (
-                <div key={idx} className={styles.timelineItem}>
-                  <span className={styles.timelineDot} />
-                  <div className={styles.timelineContent}>
-                    <p className={styles.timelineTitle}>
-                      {exp.role} <span className={styles.timelineAt}>at</span> {exp.company}
-                    </p>
-                    <p className={styles.timelineDate}>{formatExpRange(exp.startDate, exp.endDate, exp.current)}</p>
-                    {exp.description && <p className={styles.timelineDescription}>{exp.description}</p>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {portfolio.education && portfolio.education.length > 0 && (
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>Education</h2>
-            <div className={styles.timeline}>
-              {portfolio.education.map((edu, idx) => (
-                <div key={idx} className={styles.timelineItem}>
-                  <span className={styles.timelineDot} />
-                  <div className={styles.timelineContent}>
-                    <p className={styles.timelineTitle}>
-                      {edu.degree}
-                      {edu.fieldOfStudy ? ` in ${edu.fieldOfStudy}` : ""}
-                    </p>
-                    <p className={styles.timelineAt}>{edu.institution}</p>
-                    <p className={styles.timelineDate}>{formatEduRange(edu.startYear, edu.endYear)}</p>
-                    {edu.grade && <p className={styles.timelineGrade}>{edu.grade}</p>}
-                    {edu.description && <p className={styles.timelineDescription}>{edu.description}</p>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {portfolio.projects && portfolio.projects.length > 0 && (
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>Projects</h2>
-            <div className={styles.projectGrid}>
-              {portfolio.projects.map((project, idx) => (
-                <div key={idx} className={styles.projectCard}>
-                  <p className={styles.projectTitle}>{project.title}</p>
-                  {project.description && <p className={styles.projectDescription}>{project.description}</p>}
-                  {project.techStack && project.techStack.length > 0 && (
-                    <div className={styles.pillGroup}>
-                      {project.techStack.map((tech, techIdx) => (
-                        <span key={`${tech}-${techIdx}`} className={styles.skillPill}>
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {(project.link || project.github) && (
-                    <div className={styles.projectLinks}>
-                      {project.link && (
-                        <a href={project.link} target="_blank" rel="noopener noreferrer" className={styles.projectLink}>
-                          Live demo →
-                        </a>
-                      )}
-                      {project.github && (
-                        <a href={project.github} target="_blank" rel="noopener noreferrer" className={styles.projectLink}>
-                          View code →
-                        </a>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {portfolio.achievements && portfolio.achievements.length > 0 && (
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>Achievements</h2>
-            <div className={styles.achievementList}>
-              {portfolio.achievements.map((achievement, idx) => (
-                <div key={idx} className={styles.achievementItem}>
-                  <div className={styles.achievementHeader}>
-                    <p className={styles.achievementTitle}>{achievement.title}</p>
-                    {achievement.date && <span className={styles.achievementDate}>{achievement.date}</span>}
-                  </div>
-                  {achievement.description && <p className={styles.achievementDescription}>{achievement.description}</p>}
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
       </div>
 
       <footer className={styles.footer}>
