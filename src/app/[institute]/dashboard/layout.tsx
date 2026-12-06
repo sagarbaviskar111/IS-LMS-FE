@@ -51,6 +51,7 @@ function getNavSections(
             { href: `${base}/dashboard/superadmin/pricing`, label: "Plans & Pricing" },
             { href: `${base}/dashboard/superadmin/institutes`, label: "Institutes & Billing" },
             { href: `${base}/dashboard/superadmin/demo-requests`, label: "Demo Requests" },
+            { href: `${base}/dashboard/superadmin/portfolios`, label: "Student Portfolios" },
           ],
         },
         {

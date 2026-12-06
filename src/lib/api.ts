@@ -2685,6 +2685,20 @@ export const api = {
   saUpdateBillingPlan: (id: string, payload: BillingPlanPayload) =>
     request<{ plan: BillingPlan }>(`/api/billing/superadmin/plans/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
   saDeleteBillingPlan: (id: string) => request<{ ok: boolean }>(`/api/billing/superadmin/plans/${id}`, { method: "DELETE" }),
+  saListPortfolios: (search = "") =>
+    request<{
+      portfolios: { _id: string; name: string; email: string; phone?: string; slug: string; headline?: string; createdAt: string }[];
+      total: number;
+    }>(`/api/superadmin/portfolios?search=${encodeURIComponent(search)}`),
+  saDeletePortfolios: (ids: string[]) =>
+    request<{ deleted: number }>("/api/superadmin/portfolios/delete", { method: "POST", body: JSON.stringify({ ids }) }),
+  saBulkCreatePortfolios: (
+    rows: { name: string; email: string; dob?: string; phone?: string; password?: string; headline?: string; location?: string; skills?: string; qualification?: string; college?: string }[]
+  ) =>
+    request<{
+      created: { row: number; name: string; email: string; phone?: string; slug: string; password?: string; passwordIsPhone?: boolean }[];
+      skipped: { row: number; name: string; email: string; reason: string }[];
+    }>("/api/superadmin/portfolios/bulk", { method: "POST", body: JSON.stringify({ rows }) }),
   saSubscriptions: () => request<SubscriptionsOverview>("/api/billing/superadmin/subscriptions"),
   saUpdateSubscription: (
     adminId: string,
@@ -2754,6 +2768,12 @@ export const api = {
   certificatePdf: (id: string) => fetchBlob(`/api/certificates/${id}/pdf`),
   certificatesPdf: (ids: string[]) =>
     fetchBlob("/api/certificates/pdf", { method: "POST", body: JSON.stringify({ ids }) }),
+  certBatchExport: (id: string) =>
+    request<{
+      name: string;
+      createdAt: string;
+      rows: { name: string; email: string; phone: string; certificateNo: string; status: string; link: string }[];
+    }>(`/api/certificates/batches/${id}/export`),
   certBatches: () => request<{ batches: CertBatch[] }>("/api/certificates/batches"),
   // Many at once: the chosen certificates, or a whole batch. Runs in the background; poll certEmailJob.
   emailCertificates: (payload: { ids?: string[]; batchId?: string; resend?: boolean }) =>

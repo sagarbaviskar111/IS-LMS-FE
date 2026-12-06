@@ -107,7 +107,7 @@ const fmtDate = (iso: string) =>
 
 
 export default function AdminCertificates() {
-  const [tab, setTab] = useState<"issued" | "templates">("issued");
+  const [tab, setTab] = useState<"issued" | "log" | "templates">("issued");
   const [templates, setTemplates] = useState<CertTemplate[]>([]);
   const [tplLoading, setTplLoading] = useState(true);
   const [error, setError] = useState("");
@@ -172,6 +172,12 @@ export default function AdminCertificates() {
           onClick={() => setTab("issued")}
         >
           Issued certificates
+        </button>
+        <button
+          className={tab === "log" ? adminStyles.primaryButton : adminStyles.smallButton}
+          onClick={() => setTab("log")}
+        >
+          Issue log
         </button>
         <button
           className={tab === "templates" ? adminStyles.primaryButton : adminStyles.smallButton}
@@ -253,6 +259,7 @@ export default function AdminCertificates() {
       )}
 
       {tab === "issued" && <Register key={registerKey} templates={templates} />}
+      {tab === "log" && <IssueLog key={registerKey} />}
 
       {newOpen && (
         <NewTemplateModal
@@ -1469,5 +1476,98 @@ function RevokeModal({ cert, onClose, onDone }: { cert: Certificate; onClose: ()
         </div>
       </form>
     </Modal>
+  );
+}
+
+// ---- issue log: every bulk run with its date/time, and a CSV of who got a certificate ----
+
+const csvCell = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+function IssueLog() {
+  const [batches, setBatches] = useState<CertBatch[] | null>(null);
+  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState("");
+
+  useEffect(() => {
+    api
+      .certBatches()
+      .then((r) => setBatches(r.batches))
+      .catch((err) => setError(errMsg(err, "Could not load the issue log")));
+  }, []);
+
+  const download = async (b: CertBatch) => {
+    setBusyId(b._id);
+    setError("");
+    try {
+      const res = await api.certBatchExport(b._id);
+      const rows = [
+        ["Student Name", "Email", "Phone No", "Certificate Link"],
+        ...res.rows.map((r) => [r.name, r.email, r.phone, r.link]),
+      ];
+      // BOM so Excel opens non-English names correctly.
+      const csv = "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `certificates-${new Date(b.createdAt).toISOString().slice(0, 16).replace(/[T:]/g, "-")}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(errMsg(err, "Could not download the CSV"));
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  return (
+    <section className={adminStyles.section}>
+      <div className={adminStyles.sectionHead}>
+        <div>
+          <h2 className={adminStyles.sectionTitle}>Issue log</h2>
+          <p className={adminStyles.sectionSubtitle}>
+            Every bulk run, newest first. Download the CSV to get each student&apos;s name, email, phone number and certificate link.
+          </p>
+        </div>
+      </div>
+      {error && <p className={adminStyles.messageError}>{error}</p>}
+      {!batches ? (
+        <p className={adminStyles.empty}>Loading…</p>
+      ) : batches.length === 0 ? (
+        <p className={adminStyles.empty}>No bulk runs yet. Certificates you issue to more than one person at a time will be logged here.</p>
+      ) : (
+        <div className={`${adminStyles.tableWrap} table-scroll`}>
+          <table className={adminStyles.table}>
+            <thead>
+              <tr>
+                <th>Date &amp; time</th>
+                <th>Name</th>
+                <th>Template</th>
+                <th>Certificates</th>
+                <th>Emailed</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {batches.map((b) => (
+                <tr key={b._id}>
+                  <td>{new Date(b.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
+                  <td>{b.name}</td>
+                  <td>{b.templateName || "—"}</td>
+                  <td>{b.total}</td>
+                  <td>
+                    {b.emailed} / {b.withEmail}
+                  </td>
+                  <td>
+                    <button className={adminStyles.smallButton} type="button" disabled={busyId === b._id || b.total === 0} onClick={() => download(b)}>
+                      {busyId === b._id ? "Preparing…" : "Download CSV"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
